@@ -7,11 +7,14 @@ export default {
       return new Response(null, { status: 444 });
     }
 
-    // 全局 CORS 头配置
+    // 全局 CORS 头配置（与 Kisama Agent Go 版 kisamaProxyCORSHeaders 保持一致）
+    // Expose-Headers：ETag 不在 CORS 安全响应头白名单内，不显式暴露时跨域 JS 读不到，
+    // WebDAV 乐观锁（读取 ETag → 后续请求带 If-Match）无法成立
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, DELETE',
-      'Access-Control-Allow-Headers': 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,x-nonce,x-timestamp,x-auth-token,x-aes-encrypted,x-file-path,x-file-name,x-chunk-id,x-total-chunks',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, DELETE, PROPFIND, PROPPATCH, MKCOL, COPY, MOVE, LOCK, UNLOCK, HEAD',
+      'Access-Control-Allow-Headers': 'authorization,DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,x-nonce,x-timestamp,x-auth-token,x-aes-encrypted,x-dl-enc,x-file-path,x-file-name,x-chunk-id,x-total-chunks,Depth,Destination,Overwrite,If,If-Match,If-None-Match,Lock-Token,Timeout,Dav,Prefer,Brief,Compliance-Class',
+      'Access-Control-Expose-Headers': 'ETag, Location, Content-Location, DAV, Lock-Token, x-encrypted, x-agent-version, x-file-size, x-original-path',
     };
 
     // 2. 处理 OPTIONS 预检请求
