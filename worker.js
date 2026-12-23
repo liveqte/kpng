@@ -1,9 +1,33 @@
+// 判断代理目标 URL 的路径中是否含独立的 "v1" 路径段。
+// 覆盖 OpenAI 兼容 API（/v1/chat/completions、/v1/responses、/v1/models 等），
+// 也兼容带厂商前缀的形态（如 /compatible-mode/v1/chat/completions）；
+// 仅匹配路径段，不匹配主机名（v1.example.com）与查询串（?api-version=v1）。
+function hasV1TargetPath(pathname) {
+  const marker = '/kisamaproxy/';
+  const markerIndex = pathname.indexOf(marker);
+  if (markerIndex === -1) return false;
+  let targetPart = pathname.substring(markerIndex + marker.length);
+  if (targetPart.startsWith('https:/') && !targetPart.startsWith('https://')) {
+    targetPart = 'https://' + targetPart.substring(7);
+  } else if (targetPart.startsWith('http:/') && !targetPart.startsWith('http://')) {
+    targetPart = 'http://' + targetPart.substring(6);
+  } else if (!targetPart.startsWith('http://') && !targetPart.startsWith('https://')) {
+    targetPart = 'https://' + targetPart;
+  }
+  try {
+    return new URL(targetPart).pathname.split('/')
+      .some((seg) => seg.toLowerCase() === 'v1');
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // 1. 基础合规检查
-    if (!url.pathname.includes('api') && !url.search.includes('api')) {
+    // 1. 基础合规检查（api 子串 或 OpenAI 兼容 /v1 路径段）
+    if (!url.pathname.includes('api') && !url.search.includes('api') && !hasV1TargetPath(url.pathname)) {
       return new Response(null, { status: 444 });
     }
 
